@@ -1,0 +1,205 @@
+
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Voxel Stadium</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#080d18;color:white;font-family:Arial}
+header{position:absolute;top:15px;width:100%;text-align:center;z-index:2}
+header h2{margin:0}
+header p{color:#aab8d0}
+nav{position:absolute;bottom:20px;width:100%;display:flex;justify-content:center;gap:8px;z-index:3}
+button{border:0;border-radius:12px;padding:13px;background:#203958;color:white;font-size:14px}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<header>
+<h2>🏟️ VOXEL STADIUM</h2>
+<p>3D Football Stadium</p>
+</header>
+<nav>
+<button onclick="resetView()">🔄 إعادة</button>
+<button onclick="lights()">💡 الأضواء</button>
+<button onclick="night()">🌙 ليل / نهار</button>
+</nav>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x080d18);
+
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,500);
+camera.position.set(38,32,42);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+document.body.appendChild(renderer.domElement);
+
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;
+controls.target.set(0,4,0);
+
+scene.add(new THREE.AmbientLight(0xffffff,1.5));
+const sun=new THREE.DirectionalLight(0xffffff,2);
+sun.position.set(20,40,20);
+sun.castShadow=true;
+scene.add(sun);
+
+function cube(x,y,z,w,h,d,color){
+const m=new THREE.Mesh(
+new THREE.BoxGeometry(w,h,d),
+new THREE.MeshStandardMaterial({color})
+);
+m.position.set(x,y,z);
+m.castShadow=true;
+scene.add(m);
+return m;
+}
+
+// أرضية الملعب
+cube(0,-.6,0,75,1,65,0x263341);
+cube(0,0,0,38,.2,24,0x25864c);
+
+// خطوط الملعب
+function line(x,z,w,d){
+cube(x,.12,z,w,.04,d,0xffffff);
+}
+line(0,-11,38,.12);
+line(0,11,38,.12);
+line(-19,0,.12,22);
+line(19,0,.12,22);
+line(0,0,.12,22);
+
+// دائرة المنتصف
+const circle=new THREE.Mesh(
+new THREE.TorusGeometry(4,.07,8,64),
+new THREE.MeshBasicMaterial({color:0xffffff})
+);
+circle.rotation.x=Math.PI/2;
+circle.position.y=.15;
+scene.add(circle);
+
+// مناطق الجزاء
+line(-14,0,.12,10);
+line(-16.5,0,5,.12);
+line(-11.5,0,5,.12);
+line(14,0,.12,10);
+line(16.5,0,5,.12);
+line(11.5,0,5,.12);
+
+// المرمى
+function goal(x){
+const mat=new THREE.MeshBasicMaterial({color:0xffffff});
+for(const z of [-2.5,2.5]){
+const p=new THREE.Mesh(new THREE.BoxGeometry(.2,3,.2),mat);
+p.position.set(x,1.5,z);
+scene.add(p);
+}
+const bar=new THREE.Mesh(new THREE.BoxGeometry(.2,.2,5),mat);
+bar.position.set(x,3,0);
+scene.add(bar);
+}
+goal(-19);
+goal(19);
+
+// المدرجات
+const colors=[0x24518a,0x326bb0,0x19375c,0xb72e42,0xe0e5ef];
+
+for(const side of [-1,1]){
+for(let row=0;row<9;row++){
+for(let i=0;i<30;i++){
+cube(
+-18+i*1.24,
+1+row*.85,
+side*(14+row*1.2),
+1.1,.7,1.1,
+colors[(i+row)%colors.length]
+);
+}
+}
+}
+
+// المدرجات خلف المرمى
+for(const side of [-1,1]){
+for(let row=0;row<7;row++){
+for(let i=0;i<17;i++){
+cube(
+side*(22+row*1.1),
+1+row*.85,
+-12+i*1.5,
+1,.7,1.3,
+colors[(i+row)%colors.length]
+);
+}
+}
+}
+
+// أبراج الإنارة
+const lamps=[];
+for(const x of [-25,25]){
+for(const z of [-18,18]){
+cube(x,8.5,z,.35,17,.35,0x8995a5);
+cube(x,17,z,3,.5,2,0xfff1c1);
+const light=new THREE.PointLight(0xffffff,55,35);
+light.position.set(x,16,z);
+scene.add(light);
+lamps.push(light);
+}
+}
+
+// كرة القدم
+const ball=new THREE.Mesh(
+new THREE.SphereGeometry(.65,24,24),
+new THREE.MeshStandardMaterial({color:0xffffff})
+);
+ball.position.set(0,.8,0);
+scene.add(ball);
+
+// سياج خارجي
+cube(0,2,-27,65,4,.3,0x15243a);
+cube(0,2,27,65,4,.3,0x15243a);
+
+// كاميرا وأزرار
+window.resetView=()=>{
+camera.position.set(38,32,42);
+controls.target.set(0,4,0);
+controls.update();
+};
+
+let lightOn=true;
+window.lights=()=>{
+lightOn=!lightOn;
+lamps.forEach(l=>l.visible=lightOn);
+};
+
+let isNight=true;
+window.night=()=>{
+isNight=!isNight;
+scene.background=new THREE.Color(isNight?0x080d18:0x91c7ed);
+sun.intensity=isNight?2:3;
+};
+
+function animate(){
+requestAnimationFrame(animate);
+controls.update();
+renderer.render(scene,camera);
+}
+animate();
+
+window.addEventListener('resize',()=>{
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
